@@ -1,0 +1,6 @@
+# 本地浏览器验证产生的临时配置
+.chrome-verify/
+.chrome-check/
+
+# WorkBuddy 项目数据
+.workbuddy/
