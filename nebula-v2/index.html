@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星云 V2 — 探索你的下一场冒险</title>
+  <meta name="description" content="星云 V2 游戏平台，云端保存你的愿望单、购物车与游戏库。" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%234de0ff'/%3E%3Cstop offset='1' stop-color='%23a06bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1622'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M32 15l4.6 12.4L49 32l-12.4 4.6L32 49l-4.6-12.4L15 32l12.4-4.6z' fill='url(%23g)'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#" aria-label="星云 V2 首页">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4de0ff" />
+              <stop offset="1" stop-color="#a06bff" />
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="21" fill="none" stroke="url(#brandGrad)" stroke-width="3" opacity=".75" />
+          <ellipse cx="32" cy="32" rx="28" ry="10" fill="none" stroke="url(#brandGrad)" stroke-width="2" opacity=".45" transform="rotate(-28 32 32)" />
+          <path d="M32 13l4.7 14.3L51 32l-14.3 4.7L32 51l-4.7-14.3L13 32l14.3-4.7z" fill="url(#brandGrad)" />
+        </svg>
+        <span class="brand-text"><strong>星云 <small>V2</small></strong><em>NEBULA</em></span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#store" class="active">商店</a>
+        <a href="#spotlight">精选</a>
+        <a href="#charts">排行榜</a>
+        <a href="#" data-toast="社区功能即将上线">社区</a>
+      </nav>
+
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search-input" type="search" placeholder="搜索游戏、类型或开发者" autocomplete="off" />
+        <kbd>/</kbd>
+      </label>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-library" title="我的游戏库" aria-label="我的游戏库">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v14h-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 9h.01M17 9h.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-wishlist" title="愿望单" aria-label="愿望单">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.7-7.5-10A4.5 4.5 0 0 1 12 7.2 4.5 4.5 0 0 1 19.5 10c0 5.3-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span class="badge" id="wishlist-count">0</span>
+        </button>
+        <button class="icon-btn" id="btn-cart" title="购物车" aria-label="购物车">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.8l2-8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="18" cy="19" r="1.5" fill="currentColor"/></svg>
+          <span class="badge" id="cart-count">0</span>
+        </button>
+        <button class="btn btn-ghost btn-login" id="btn-login">登录 / 注册</button>
+        <div class="user-chip" id="user-chip" hidden>
+          <span class="avatar" id="user-avatar">星</span>
+          <span class="user-name" id="user-name"></span>
+          <button class="link-btn" id="btn-orders">订单</button>
+          <button class="link-btn" id="btn-logout">退出</button>
+        </div>
+      </div>
+    </div>
+    <nav class="sub-nav" aria-label="商店分类">
+      <div class="sub-nav-inner">
+        <a href="#store" class="active">全部游戏</a>
+        <a href="#store" data-quick="新品">新品上架</a>
+        <a href="#store" data-quick="特惠">限时特惠</a>
+        <a href="#store" data-quick="免费">免费游玩</a>
+        <a href="#store" data-quick="动作">动作冒险</a>
+        <a href="#store" data-quick="科幻">科幻</a>
+        <a href="#store" data-quick="休闲">休闲治愈</a>
+        <span class="sub-nav-spacer"></span>
+        <span class="online-dot"></span><span class="online-text">云端同步已开启</span>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-label="精选游戏轮播">
+      <div class="hero-slides" id="hero-slides"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-label"><span class="pulse"></span> 本周焦点 · V2</div>
+        <h1 id="hero-title"></h1>
+        <p class="hero-desc" id="hero-desc"></p>
+        <div class="hero-tags" id="hero-tags"></div>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" id="hero-buy">立即购买</button>
+          <button class="btn btn-outline btn-lg" id="hero-wish">加入愿望单</button>
+          <span class="hero-price" id="hero-price"></span>
+        </div>
+      </div>
+      <button class="hero-arrow prev" id="hero-prev" aria-label="上一张">‹</button>
+      <button class="hero-arrow next" id="hero-next" aria-label="下一张">›</button>
+      <div class="hero-dots" id="hero-dots"></div>
+    </section>
+
+    <div class="page-wrap" id="store">
+      <aside class="sidebar" aria-label="筛选器">
+        <div class="filter-head">
+          <h3>筛选游戏</h3>
+          <button class="link-btn" id="reset-filters">重置</button>
+        </div>
+        <div class="filter-group">
+          <h4>游戏类型</h4>
+          <div id="genre-filters" class="filter-options"></div>
+        </div>
+        <div class="filter-group">
+          <h4>价格</h4>
+          <div id="price-filters" class="filter-options"></div>
+        </div>
+        <div class="filter-group">
+          <h4>好评度</h4>
+          <div id="rating-filters" class="filter-options"></div>
+        </div>
+        <div class="sidebar-promo">
+          <div class="promo-icon">✦</div>
+          <strong>星云 V2 云端存档</strong>
+          <p>登录后，愿望单、购物车与游戏库自动同步到云端，换设备也不丢失。</p>
+          <button class="btn btn-small" id="promo-login">立即登录</button>
+        </div>
+      </aside>
+
+      <section class="store-main">
+        <div class="section-head">
+          <div>
+            <h2 id="section-title">为你推荐</h2>
+            <p class="section-sub" id="result-count">发现为你精心挑选的冒险</p>
+          </div>
+          <label class="sort-select">排序
+            <select id="sort-select">
+              <option value="popular">热门优先</option>
+              <option value="rating">好评优先</option>
+              <option value="price-asc">价格从低到高</option>
+              <option value="price-desc">价格从高到低</option>
+              <option value="newest">最新上架</option>
+            </select>
+          </label>
+        </div>
+        <div class="game-grid" id="game-grid"></div>
+        <div class="empty-state" id="empty-state" hidden>
+          <div class="empty-icon">⌕</div>
+          <h3 id="empty-title">没有找到匹配的游戏</h3>
+          <p id="empty-desc">试试其他关键词或重置筛选条件。</p>
+          <button class="btn btn-primary" id="empty-action">重置筛选</button>
+        </div>
+      </section>
+
+      <aside class="right-rail" id="charts">
+        <div class="rail-card">
+          <h3>🔥 热销榜 <span>TOP 5</span></h3>
+          <ol class="chart-list" id="chart-list"></ol>
+        </div>
+        <div class="rail-card deal-card">
+          <h3>⚡ 今日特惠</h3>
+          <div class="deal-body">
+            <span class="deal-badge">-41%</span>
+            <strong>深空信号</strong>
+            <p>恐惧，来自未知的深处。</p>
+            <div class="deal-price"><del>¥98</del> <b>¥58</b></div>
+            <button class="btn btn-primary btn-small" data-detail="signal">查看优惠</button>
+          </div>
+        </div>
+        <div class="rail-card stats-card">
+          <h3>星云 V2 数据</h3>
+          <div class="stat"><span>游戏总数</span><b>6</b></div>
+          <div class="stat"><span>云端同步</span><b style="color:var(--green)">已开启</b></div>
+          <div class="stat"><span>数据存储</span><b>WorkBuddy Cloud</b></div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="spotlight" id="spotlight">
+      <div class="spotlight-inner">
+        <div class="spotlight-copy">
+          <span class="eyebrow">星云 V2 · 云端版</span>
+          <h2>每一次探索，<br />都随你同行。</h2>
+          <p>登录星云账号，愿望单、购物车与游戏库实时保存在云端。你的冒险，不再受设备限制。</p>
+          <button class="btn btn-primary btn-lg" data-detail="starsea">探索首发作品</button>
+        </div>
+        <div class="spotlight-art"><img src="assets/covers/starsea.webp" alt="星海余烬主视觉" /></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>星云 V2 NEBULA</strong>
+        <p>探索你的下一场冒险 · 云端同步版</p>
+      </div>
+      <div class="footer-links">
+        <div><h4>关于</h4><a href="#">关于星云</a><a href="#">加入我们</a><a href="#">新闻中心</a></div>
+        <div><h4>支持</h4><a href="#">帮助中心</a><a href="#">联系我们</a><a href="#">退款政策</a></div>
+        <div><h4>开发者</h4><a href="#">发布游戏</a><a href="#">开发者文档</a><a href="#">合作伙伴</a></div>
+      </div>
+      <div class="footer-bottom">© 2026 星云 NEBULA V2 · 演示项目，游戏与交易均为虚构。</div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="detail-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="modal-close" id="detail-close" aria-label="关闭">×</button>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="auth-modal" hidden>
+    <div class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="modal-close" id="auth-close" aria-label="关闭">×</button>
+      <div class="auth-head">
+        <h2 id="auth-title">登录星云 V2</h2>
+        <p>登录后，你的游戏数据将保存在云端</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="phone">短信登录</button>
+        <button class="auth-tab" data-tab="email">邮箱登录</button>
+      </div>
+      <form class="auth-form" id="phone-form">
+        <label>手机号<input id="phone-input" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号" /></label>
+        <div class="code-row">
+          <input id="phone-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" />
+          <button type="button" class="btn btn-ghost" id="phone-send">获取验证码</button>
+        </div>
+        <p class="field-error" id="phone-error"></p>
+        <button type="submit" class="btn btn-primary btn-block">登录 / 注册</button>
+      </form>
+      <form class="auth-form" id="email-form" hidden>
+        <label>邮箱<input id="email-input" type="email" placeholder="name@example.com" /></label>
+        <div class="code-row">
+          <input id="email-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" />
+          <button type="button" class="btn btn-ghost" id="email-send">获取验证码</button>
+        </div>
+        <p class="field-error" id="email-error"></p>
+        <button type="submit" class="btn btn-primary btn-block">登录 / 注册</button>
+      </form>
+      <div class="auth-divider"><span>或</span></div>
+      <button class="btn btn-outline btn-block" id="wechat-login">微信登录</button>
+      <p class="auth-note">验证码登录无需设置密码。微信登录需在已发布的 HTTPS 域名下使用。</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="orders-modal" hidden>
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="orders-title">
+      <button class="modal-close" id="orders-close" aria-label="关闭">×</button>
+      <div class="orders-head"><h2 id="orders-title">我的订单</h2><p>云端保存的购买记录</p></div>
+      <div id="orders-content" class="orders-content"></div>
+    </div>
+  </div>
+
+  <aside class="drawer" id="cart-drawer" aria-label="购物车" aria-hidden="true">
+    <div class="drawer-head"><h3>购物车 <span id="drawer-count">(0)</span></h3><button class="modal-close" id="drawer-close" aria-label="关闭">×</button></div>
+    <div class="drawer-body" id="cart-items"></div>
+    <div class="drawer-foot">
+      <div class="total-row"><span>合计</span><b id="cart-total">¥0</b></div>
+      <button class="btn btn-primary btn-block" id="checkout-btn">去结算</button>
+      <p class="drawer-note">演示环境，结算不会产生真实扣款；订单会写入云端数据库。</p>
+    </div>
+  </aside>
+  <div class="backdrop" id="drawer-backdrop" hidden></div>
+
+  <div class="toast-container" id="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+  <script src="cloud-config.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
