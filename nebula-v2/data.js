@@ -89,9 +89,99 @@ const games = [
     date: '2026-05-14',
     developer: 'Skyfield Games',
     desc: '在云海之上的浮空岛，建造属于你的农场。种下会发光的麦子，给绵羊起名字，邀请朋友一起看日落。没有倒计时，没有失败，只有你与这片天空。完全免费，无内购。'
+  },
+  {
+    id: 'shanhai',
+    name: '山海残卷',
+    en: 'SHAN HAI CHRONICLES',
+    cover: 'assets/covers/shanhai.webp',
+    genres: ['角色扮演', '冒险', '国风'],
+    tags: ['神话异兽', '开放世界', '单人'],
+    price: 168,
+    original: 228,
+    rating: 95,
+    reviews: 9630,
+    date: '2026-11-08',
+    developer: '墨山工作室',
+    desc: '上古大荒，异兽横行。你将扮演一位游历四方的方士，翻阅残破的山海图志，收服九尾天狐、驯服穷奇饕餮，在名山大川之间揭开上古神话背后的真相。水墨与奇幻交织的国风开放世界。'
+  },
+  {
+    id: 'liaozhai',
+    name: '聊斋夜话',
+    en: 'TALES OF THE LIAO ZHAI',
+    cover: 'assets/covers/liaozhai.webp',
+    genres: ['角色扮演', '剧情', '国风'],
+    tags: ['狐鬼奇谭', '剧情丰富', '单人'],
+    price: 78,
+    original: 108,
+    rating: 93,
+    reviews: 6240,
+    date: '2026-10-16',
+    developer: '青灯游戏',
+    desc: '月色下的古宅，灯影里的红袖。落魄书生夜宿荒园，邂逅不该存在的白衣女子。每个夜晚都是一则独立的狐鬼故事，你的选择将改写它们的结局。东方志怪美学的叙事佳作。'
+  },
+  {
+    id: 'xiyou',
+    name: '西游：焚天路',
+    en: 'JOURNEY: ROAD OF FLAMES',
+    cover: 'assets/covers/xiyou.webp',
+    genres: ['动作', '冒险', '国风'],
+    tags: ['神话战斗', '高自由度', '单人'],
+    price: 188,
+    original: 268,
+    rating: 96,
+    reviews: 15240,
+    date: '2026-09-28',
+    developer: '灵霄互动',
+    desc: '金箍棒所指，皆是妖魔。重走取经之路，却不再顺从既定的命运。火焰山的烈焰、通天河的暗涌、凌霄殿的阴谋——以战斗改写神话，用棍棒劈开天道。爽快连招与神话叙事兼备。'
+  },
+  {
+    id: 'shuihu',
+    name: '水浒：风雪山神庙',
+    en: 'WATER MARGIN: SNOW BOUND',
+    cover: 'assets/covers/shuihu.webp',
+    genres: ['动作', '角色扮演', '国风'],
+    tags: ['武侠格斗', '剧情', '单人'],
+    price: 128,
+    original: 168,
+    rating: 94,
+    reviews: 8870,
+    date: '2026-08-20',
+    developer: '梁山工作室',
+    desc: '风雪漫天，草料场燃起大火。八十万禁军教头被逼上梁山，一百零八将的命运由你改写。硬核冷兵器格斗、江湖义气抉择与宋代市井烟火气，还原一个真实而残酷的水浒世界。'
+  },
+  {
+    id: 'fengshen',
+    name: '封神：天劫录',
+    en: 'INVESTITURE: CELESTIAL TRIAL',
+    cover: 'assets/covers/fengshen.webp',
+    genres: ['策略', '角色扮演', '国风'],
+    tags: ['神话战争', '收集养成', '多人'],
+    price: 148,
+    original: 198,
+    rating: 92,
+    reviews: 11030,
+    date: '2026-07-05',
+    developer: '昆仑游戏',
+    desc: '商周更替，仙人下凡。收集哪吒、杨戬、姜子牙等数十位神将，排兵布阵，参与封神大战。策略战斗与神话养成结合，每一次抉择都将决定谁能登上封神榜。'
+  },
+  {
+    id: 'baisha',
+    name: '白蛇：断桥残雪',
+    en: 'WHITE SNAKE: BROKEN BRIDGE',
+    cover: 'assets/covers/baisha.webp',
+    genres: ['冒险', '剧情', '国风'],
+    tags: ['唯美国风', '情感叙事', '单人'],
+    price: 68,
+    original: 98,
+    rating: 97,
+    reviews: 7450,
+    date: '2026-06-12',
+    developer: '西湖笔社',
+    desc: '烟雨江南，断桥重逢。千年蛇妖与凡人书生的情缘，在金山寺的法海手中摇摇欲坠。唯美水墨画风与细腻情感叙事，一段关于守护、牺牲与轮回的东方传奇。'
   }
 ];
 
-const heroIds = ['starsea', 'neon', 'grove', 'frontline', 'signal', 'cloudhaven'];
+const heroIds = ['shanhai', 'xiyou', 'liaozhai', 'shuihu', 'fengshen', 'baisha', 'starsea', 'neon', 'grove', 'frontline', 'signal', 'cloudhaven'];
 
 window.NEBULA_DATA = { games, heroIds };
