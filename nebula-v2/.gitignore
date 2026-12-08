@@ -1,3 +1,9 @@
 .verify-profile/
 .smoke-*/
 *.png
+
+# 第三方云 SDK 副本：不入库。
+# 原因：bundle 内嵌上游公开的微信 AppID，提交会触发 GitHub 密钥扫描告警；
+# 且文件可从 CDN 重新获取，页面已内置 CDN 降级。
+# 本地需要时运行：bash scripts/fetch-sdk.sh
+vendor/
