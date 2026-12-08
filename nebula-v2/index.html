@@ -256,12 +256,14 @@
   <div class="toast-container" id="toasts" aria-live="polite"></div>
 
   <script>
-    // 云端 SDK 异步加载：本地副本优先（快且不受 CDN 影响），失败再回退 CDN；
-    // 两者都不可用时降级为本地模式，绝不阻塞页面渲染。
+    // 云端 SDK 异步加载，全程不阻塞页面渲染：
+    // 1) 本地副本用 fetch 取回后执行（托管环境会挂起 script 标签请求）
+    // 2) 冷启动可能首次取文件失败，退避重试 3 次
+    // 3) 仍失败则回退 CDN，最后降级本地模式
     window.__nebulaSdkReady = new Promise(function (resolve) {
       var settled = false;
       var finish = function (ok) { if (!settled) { settled = true; resolve(ok); } };
-      var load = function (src, onFail) {
+      var viaScript = function (src, onFail) {
         var s = document.createElement('script');
         s.src = src;
         s.async = true;
@@ -269,11 +271,22 @@
         s.onerror = onFail;
         document.head.appendChild(s);
       };
-      load('vendor/workbuddy-cloud-sdk.js', function () {
-        load('https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js',
-          function () { finish(false); });
-      });
-      setTimeout(function () { finish(!!window.WorkBuddyCloud); }, 3500);
+      var attempt = function (n) {
+        fetch('vendor/workbuddy-cloud-sdk.js', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then(function (code) {
+            try { (0, eval)(code); } catch (e) { /* 交由下面的判断处理 */ }
+            if (window.WorkBuddyCloud) { finish(true); return; }
+            throw new Error('SDK undefined');
+          })
+          .catch(function () {
+            if (n < 3) { setTimeout(function () { attempt(n + 1); }, 700 * (n + 1)); return; }
+            viaScript('https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js',
+              function () { finish(false); });
+          });
+      };
+      attempt(0);
+      setTimeout(function () { finish(!!window.WorkBuddyCloud); }, 9000);
     });
   </script>
   <script src="cloud-config.js" defer></script>

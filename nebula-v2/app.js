@@ -252,9 +252,8 @@
   /* ---------------- 轮播 ---------------- */
   function renderHero() {
     const slides = heroIds.map(gameById).filter(Boolean);
-    $('#hero-slides').innerHTML = slides.map((g, i) =>
-      `<div class="hero-slide${i === 0 ? ' active' : ''}"><img src="${g.cover}" alt="${g.name}" /></div>`
-    ).join('');
+    // 只用一个 img 按需换图，避免一次性并发加载十几张大图
+    $('#hero-slides').innerHTML = '<div class="hero-slide active"><img id="hero-img" alt="" /></div>';
     $('#hero-dots').innerHTML = slides.map((_, i) =>
       `<button class="hero-dot${i === 0 ? ' active' : ''}" data-hero="${i}" aria-label="第 ${i + 1} 张"></button>`
     ).join('');
@@ -264,8 +263,14 @@
     const ids = heroIds.map(gameById).filter(Boolean);
     state.heroIndex = (index + ids.length) % ids.length;
     const g = ids[state.heroIndex];
-    document.querySelectorAll('.hero-slide').forEach((el, i) => el.classList.toggle('active', i === state.heroIndex));
     document.querySelectorAll('.hero-dot').forEach((el, i) => el.classList.toggle('active', i === state.heroIndex));
+    const img = $('#hero-img');
+    if (img) {
+      if (img.getAttribute('src') !== g.cover) img.src = g.cover;
+      img.alt = g.name;
+      const next = ids[(state.heroIndex + 1) % ids.length];
+      if (next) { const pre = new Image(); pre.src = next.cover; } // 预取下一张
+    }
     $('#hero-title').textContent = g.name;
     $('#hero-desc').textContent = g.desc;
     $('#hero-tags').innerHTML = g.genres.slice(0, 3).map((t) => `<span class="tag">${t}</span>`).join('');
