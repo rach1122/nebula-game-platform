@@ -1,12 +1,50 @@
 /* 星云 V2 — 全栈交互逻辑：WorkBuddy Cloud Auth + Database */
 (function () {
   const { games, heroIds } = window.NEBULA_DATA;
-  const cfg = window.NEBULA_CLOUD_CONFIG;
-  const cloud = WorkBuddyCloud.createWorkBuddyCloud({
-    endpoint: cfg.endpoint,
-    oauthRelayBaseUrl: cfg.oauthRelayBaseUrl,
-    publishableKey: cfg.publishableKey
-  });
+  const cfg = window.NEBULA_CLOUD_CONFIG || {};
+
+  // SDK 异步加载，可能尚未就绪或压根不可达；此时降级本地模式，避免整站白屏
+  let cloud = null;
+  let cloudReady = false;
+  function ensureCloud() {
+    if (cloud) return cloud;
+    if (!window.WorkBuddyCloud || typeof window.WorkBuddyCloud.createWorkBuddyCloud !== 'function' || !cfg.publishableKey) return null;
+    try {
+      cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: cfg.endpoint,
+        oauthRelayBaseUrl: cfg.oauthRelayBaseUrl,
+        publishableKey: cfg.publishableKey
+      });
+      cloudReady = Boolean(cloud);
+    } catch (err) {
+      console.error('[nebula] 云服务初始化失败，已切换本地模式', err);
+    }
+    return cloud;
+  }
+
+  const LOCAL_KEY = 'nebula-v2:guest-state';
+  const LOCAL_ORDERS = 'nebula-v2:guest-orders';
+  function readLocal() {
+    try { const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch { return []; }
+  }
+  function writeLocal(rows) {
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(rows)); } catch { /* 存储被禁用时忽略 */ }
+  }
+  function readLocalOrders() {
+    try { const v = JSON.parse(localStorage.getItem(LOCAL_ORDERS) || '[]'); return Array.isArray(v) ? v : []; }
+    catch { return []; }
+  }
+  function saveLocalOrder(itemIds, totalCents, snapshot) {
+    try {
+      const list = readLocalOrders();
+      list.unshift({
+        id: Date.now(), total_cents: totalCents, item_ids: itemIds,
+        item_snapshot: snapshot, created_at: new Date().toISOString()
+      });
+      localStorage.setItem(LOCAL_ORDERS, JSON.stringify(list.slice(0, 50)));
+    } catch { /* 忽略写入失败 */ }
+  }
 
   const $ = (s) => document.querySelector(s);
   const gameById = (id) => games.find((g) => g.id === id);
@@ -23,6 +61,7 @@
     pendingPhone: null,
     pendingEmail: null
   };
+  const pendingOps = new Set(); // 正在请求中的 "game:kind"，防止双击重复写入
 
   const idsOf = (kind) => state.rows.filter((r) => r.state === kind).map((r) => r.game_id);
   const has = (gameId, kind) => state.rows.some((r) => r.game_id === gameId && r.state === kind);
@@ -42,8 +81,12 @@
   /* ---------------- 认证入口 ---------------- */
   function showUser() {
     const user = state.session && state.session.user;
-    $('#btn-login').hidden = signedIn();
+    $('#btn-login').hidden = signedIn() || !cloudReady;
     $('#user-chip').hidden = !signedIn();
+    if (!cloudReady) {
+      $('#promo-login').textContent = '本地模式';
+      $('#promo-login').disabled = true;
+    }
     if (user) {
       const name = user.name || user.email || user.phone || '星云玩家';
       $('#user-name').textContent = name;
@@ -52,6 +95,14 @@
   }
 
   async function restoreAuth() {
+    try { if (window.__nebulaSdkReady) await window.__nebulaSdkReady; } catch { /* 忽略加载失败 */ }
+    ensureCloud();
+    if (!cloudReady) {
+      showUser();
+      toast('云端服务不可用，已切换为本地模式，数据保存在这台设备上', 'warn');
+      return;
+    }
+    bindAuthEvents();
     const url = new URL(location.href);
     if (url.searchParams.has('code') || url.searchParams.has('error')) {
       const provider = url.searchParams.get('provider');
@@ -86,6 +137,7 @@
   }
 
   function openAuth() {
+    if (!cloudReady) { toast('云端服务不可用，当前为本地模式', 'warn'); return; }
     closeAllModals();
     $('#auth-modal').hidden = false;
     document.body.style.overflow = 'hidden';
@@ -100,6 +152,7 @@
     document.body.style.overflow = '';
   }
   async function requireLogin() {
+    if (!cloudReady) return true; // 本地模式下无需登录
     if (signedIn()) return true;
     openAuth();
     toast('请先登录后再操作', 'warn');
@@ -124,6 +177,11 @@
 
   /* ---------------- 云端数据读写 ---------------- */
   async function loadUserData() {
+    if (!cloudReady) {
+      state.rows = readLocal();
+      renderGrid(); updateBadges(); setHero(state.heroIndex);
+      return;
+    }
     if (!signedIn()) { state.rows = []; renderGrid(); updateBadges(); return; }
     const { data, error } = await cloud.database.from('user_game_state').select('game_id,state');
     if (error) { toast(errMessage(error, '云端数据读取失败'), 'warn'); return; }
@@ -135,29 +193,52 @@
 
   async function addRow(gameId, kind) {
     if (has(gameId, kind)) return true;
+    const key = gameId + ':' + kind;
+    if (pendingOps.has(key)) return false; // 请求尚未返回，忽略重复点击
     if (!await requireLogin()) return false;
-    const { data, error } = await cloud.database
-      .from('user_game_state').insert({ game_id: gameId, state: kind }).select();
-    if (error) { toast(errMessage(error, '写入云端失败'), 'warn'); return false; }
-    if (Array.isArray(data) && data.length) state.rows.push({ game_id: gameId, state: kind });
-    else state.rows.push({ game_id: gameId, state: kind });
-    renderGrid(); updateBadges(); setHero(state.heroIndex);
-    return true;
+    pendingOps.add(key);
+    try {
+      if (!cloudReady) {
+        state.rows.push({ game_id: gameId, state: kind });
+        writeLocal(state.rows);
+      } else {
+        const { error } = await cloud.database
+          .from('user_game_state').insert({ game_id: gameId, state: kind }).select();
+        if (error) {
+          // 唯一约束命中说明另一处已写入，按成功处理，避免用户困惑
+          if (!/duplicate|unique/i.test(String(error.message || ''))) {
+            toast(errMessage(error, '写入云端失败'), 'warn');
+            return false;
+          }
+        }
+        if (!has(gameId, kind)) state.rows.push({ game_id: gameId, state: kind });
+      }
+      renderGrid(); updateBadges(); setHero(state.heroIndex);
+      return true;
+    } finally {
+      pendingOps.delete(key);
+    }
   }
 
   async function removeRow(gameId, kind) {
     if (!has(gameId, kind)) return true;
+    const key = gameId + ':' + kind;
+    if (pendingOps.has(key)) return false;
     if (!await requireLogin()) return false;
-    const { data, error } = await cloud.database
-      .from('user_game_state').delete().eq('game_id', gameId).eq('state', kind).select();
-    if (error) { toast(errMessage(error, '删除云端数据失败'), 'warn'); return false; }
-    if (Array.isArray(data) && data.length === 0) {
-      toast('记录不存在或无权操作', 'warn');
-      return false;
+    pendingOps.add(key);
+    try {
+      if (cloudReady) {
+        const { error } = await cloud.database
+          .from('user_game_state').delete().eq('game_id', gameId).eq('state', kind);
+        if (error) { toast(errMessage(error, '删除云端数据失败'), 'warn'); return false; }
+      }
+      state.rows = state.rows.filter((r) => !(r.game_id === gameId && r.state === kind));
+      if (!cloudReady) writeLocal(state.rows);
+      renderGrid(); updateBadges(); setHero(state.heroIndex);
+      return true;
+    } finally {
+      pendingOps.delete(key);
     }
-    state.rows = state.rows.filter((r) => !(r.game_id === gameId && r.state === kind));
-    renderGrid(); updateBadges(); setHero(state.heroIndex);
-    return true;
   }
 
   function updateBadges() {
@@ -281,7 +362,22 @@
     const top = [...games].sort((a, b) => b.reviews - a.reviews).slice(0, 5);
     $('#chart-list').innerHTML = top.map((g) => `<li data-detail="${g.id}">
       <img src="${g.cover}" alt="" /><div class="chart-info"><b>${g.name}</b><span>${(g.reviews / 1000).toFixed(1)}k 条评价</span></div>
-      <span style="font-size:11px;color:var(--muted)">¥${g.price}</span></li>`).join('');
+      <span style="font-size:11px;color:var(--muted)">${g.price === 0 ? '免费' : '¥' + g.price}</span></li>`).join('');
+  }
+
+  /* 右侧栏统计与今日特惠，全部由数据推导，避免写死 */
+  function renderRail() {
+    $('#stat-games').textContent = games.length;
+    const deal = games.filter((g) => discountOf(g) > 0)
+      .sort((a, b) => discountOf(b) - discountOf(a))[0];
+    if (!deal) { $('#deal-card').hidden = true; return; }
+    const d = discountOf(deal);
+    $('#deal-body').innerHTML = `
+      <span class="deal-badge">-${d}%</span>
+      <strong>${deal.name}</strong>
+      <p>${deal.tags.slice(0, 2).join(' · ')}</p>
+      <div class="deal-price"><del>¥${deal.original}</del> <b>¥${deal.price}</b></div>
+      <button class="btn btn-primary btn-small" data-detail="${deal.id}">查看优惠</button>`;
   }
 
   /* ---------------- 详情 / 购物车 / 订单 ---------------- */
@@ -340,43 +436,85 @@
   }
   async function buyNow(id) {
     const g = gameById(id);
-    const { error } = await cloud.database.from('orders').insert({
-      total_cents: g.price * 100,
-      item_ids: [id]
-    }).select();
-    if (error) { toast(errMessage(error, '创建订单失败'), 'warn'); return; }
+    const snapshot = [{ id: g.id, name: g.name, price: g.price }];
+    if (cloudReady) {
+      const { error } = await cloud.database.from('orders').insert({
+        total_cents: g.price * 100,
+        item_ids: [id],
+        item_snapshot: snapshot
+      }).select();
+      if (error) { toast(errMessage(error, '创建订单失败'), 'warn'); return; }
+    } else {
+      saveLocalOrder([id], g.price * 100, snapshot);
+    }
     if (has(id, 'cart')) await removeRow(id, 'cart');
     await addRow(id, 'library');
     closeAllModals(); closeDrawer();
-    toast(`购买成功！「${g.name}」已加入云端游戏库`, 'success');
+    toast(`购买成功！「${g.name}」已加入${cloudReady ? '云端' : '本机'}游戏库`, 'success');
     state.view = 'library'; renderGrid();
     document.querySelector('#store').scrollIntoView({ behavior: 'smooth' });
   }
   async function checkout() {
     const cartIds = idsOf('cart');
     if (!cartIds.length) return;
-    const total = cartIds.map(gameById).reduce((s, g) => s + g.price, 0);
-    const { error } = await cloud.database.from('orders').insert({
-      total_cents: total * 100,
-      item_ids: cartIds
-    }).select();
-    if (error) { toast(errMessage(error, '创建订单失败'), 'warn'); return; }
-    for (const id of cartIds) {
-      await removeRow(id, 'cart');
-      await addRow(id, 'library');
+    const items = cartIds.map(gameById).filter(Boolean);
+    const total = items.reduce((s, g) => s + g.price, 0);
+    const snapshot = items.map((g) => ({ id: g.id, name: g.name, price: g.price }));
+    const btn = $('#checkout-btn');
+    if (btn.disabled) return; // 防止结算按钮连点产生重复订单
+    btn.disabled = true; btn.textContent = '结算中...';
+    try {
+      const toAdd = cartIds.filter((id) => !has(id, 'library'));
+      if (cloudReady) {
+        const { error } = await cloud.database.from('orders').insert({
+          total_cents: total * 100,
+          item_ids: cartIds,
+          item_snapshot: snapshot
+        }).select();
+        if (error) { toast(errMessage(error, '创建订单失败'), 'warn'); return; }
+        // 购物车行并发删除，比逐条串行快一个数量级
+        await Promise.all(cartIds.map((id) => cloud.database
+          .from('user_game_state').delete().eq('game_id', id).eq('state', 'cart')));
+        if (toAdd.length) {
+          await cloud.database.from('user_game_state')
+            .insert(toAdd.map((id) => ({ game_id: id, state: 'library' })));
+        }
+      } else {
+        saveLocalOrder(cartIds, total * 100, snapshot);
+      }
+      state.rows = state.rows.filter((r) => r.state !== 'cart');
+      toAdd.forEach((id) => {
+        if (!has(id, 'library')) state.rows.push({ game_id: id, state: 'library' });
+      });
+      if (!cloudReady) writeLocal(state.rows);
+      closeDrawer();
+      updateBadges();
+      toast(`结算成功，${cartIds.length} 款游戏已加入${cloudReady ? '云端' : '本机'}游戏库`, 'success');
+      state.view = 'library'; renderGrid();
+      document.querySelector('#store').scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      toast(errMessage(err, '结算失败，请重试'), 'warn');
+    } finally {
+      btn.textContent = '去结算';
+      btn.disabled = !idsOf('cart').length;
     }
-    closeDrawer();
-    toast(`结算成功，${cartIds.length} 款游戏已加入云端游戏库`, 'success');
-    state.view = 'library'; renderGrid();
-    document.querySelector('#store').scrollIntoView({ behavior: 'smooth' });
   }
   async function openOrders() {
     if (!await requireLogin()) return;
-    const { data, error } = await cloud.database.from('orders').select('*').order('created_at', { ascending: false });
-    if (error) { toast(errMessage(error, '订单读取失败'), 'warn'); return; }
-    const list = Array.isArray(data) ? data : [];
+    let list = [];
+    if (!cloudReady) {
+      list = readLocalOrders();
+    } else {
+      const { data, error } = await cloud.database.from('orders').select('*').order('created_at', { ascending: false });
+      if (error) { toast(errMessage(error, '订单读取失败'), 'warn'); return; }
+      list = Array.isArray(data) ? data : [];
+    }
     $('#orders-content').innerHTML = list.length ? list.map((o) => {
-      const names = (o.item_ids || []).map((id) => gameById(id)).filter(Boolean).map((g) => g.name).join('、');
+      const snap = Array.isArray(o.item_snapshot) ? o.item_snapshot : [];
+      // 优先用下单时的快照，游戏改名或下架也不会让订单显示为空
+      const names = snap.length
+        ? snap.map((s) => s.name).join('、')
+        : (o.item_ids || []).map((id) => gameById(id)).filter(Boolean).map((g) => g.name).join('、') || '商品信息缺失';
       const d = new Date(o.created_at);
       return `<div class="order-item"><div class="order-top"><span>订单 #${o.id} · ${d.toLocaleString('zh-CN')}</span><b>¥${(o.total_cents / 100).toFixed(0)}</b></div><div class="order-games">${names}</div></div>`;
     }).join('') : '<div class="orders-empty">还没有订单记录</div>';
@@ -537,12 +675,15 @@
     toast('已退出登录', 'success');
   });
 
-  cloud.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT') {
-      state.session = null; state.rows = [];
-      showUser(); renderGrid(); updateBadges();
-    }
-  });
+  function bindAuthEvents() {
+    if (!cloud) return;
+    cloud.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        state.session = null; state.rows = [];
+        showUser(); renderGrid(); updateBadges();
+      }
+    });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeAllModals(); closeAuth(); closeDrawer(); }
@@ -555,6 +696,7 @@
   renderHero();
   renderFilters();
   renderCharts();
+  renderRail();
   renderGrid();
   updateBadges();
   restoreAuth();

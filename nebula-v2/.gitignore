@@ -1,1 +1,3 @@
 .verify-profile/
+.smoke-*/
+*.png

@@ -151,19 +151,13 @@
           <h3>🔥 热销榜 <span>TOP 5</span></h3>
           <ol class="chart-list" id="chart-list"></ol>
         </div>
-        <div class="rail-card deal-card">
+        <div class="rail-card deal-card" id="deal-card">
           <h3>⚡ 今日特惠</h3>
-          <div class="deal-body">
-            <span class="deal-badge">-41%</span>
-            <strong>深空信号</strong>
-            <p>恐惧，来自未知的深处。</p>
-            <div class="deal-price"><del>¥98</del> <b>¥58</b></div>
-            <button class="btn btn-primary btn-small" data-detail="signal">查看优惠</button>
-          </div>
+          <div class="deal-body" id="deal-body"></div>
         </div>
         <div class="rail-card stats-card">
           <h3>星云 V2 数据</h3>
-          <div class="stat"><span>游戏总数</span><b>6</b></div>
+          <div class="stat"><span>游戏总数</span><b id="stat-games">0</b></div>
           <div class="stat"><span>云端同步</span><b style="color:var(--green)">已开启</b></div>
           <div class="stat"><span>数据存储</span><b>WorkBuddy Cloud</b></div>
         </div>
@@ -261,7 +255,27 @@
 
   <div class="toast-container" id="toasts" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+  <script>
+    // 云端 SDK 异步加载：本地副本优先（快且不受 CDN 影响），失败再回退 CDN；
+    // 两者都不可用时降级为本地模式，绝不阻塞页面渲染。
+    window.__nebulaSdkReady = new Promise(function (resolve) {
+      var settled = false;
+      var finish = function (ok) { if (!settled) { settled = true; resolve(ok); } };
+      var load = function (src, onFail) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = function () { finish(!!window.WorkBuddyCloud); };
+        s.onerror = onFail;
+        document.head.appendChild(s);
+      };
+      load('vendor/workbuddy-cloud-sdk.js', function () {
+        load('https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js',
+          function () { finish(false); });
+      });
+      setTimeout(function () { finish(!!window.WorkBuddyCloud); }, 3500);
+    });
+  </script>
   <script src="cloud-config.js" defer></script>
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>

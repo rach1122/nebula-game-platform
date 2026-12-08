@@ -14,7 +14,8 @@
 
 - 前端：原生 HTML + CSS + JavaScript
 - 云服务：WorkBuddy Cloud Service（认证 + PostgreSQL 数据库 + RLS）
-- 数据表：`user_game_state`（购物车 / 愿望单 / 游戏库）、`orders`（订单）
+- 数据表：`user_game_state`（购物车 / 愿望单 / 游戏库）、`orders`（订单，含下单时的商品快照）
+- SDK：优先加载本地 `vendor/workbuddy-cloud-sdk.js`，失败再回退 CDN；两者都不可用时自动降级为本地模式（localStorage），页面不会白屏
 
 ## 本地运行
 
